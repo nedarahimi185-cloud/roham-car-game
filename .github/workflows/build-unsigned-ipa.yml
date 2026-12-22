@@ -1,4 +1,4 @@
-name: Build unsigned ROHAM RACING IPA
+name: Build ROHAM RACING IPA
 
 on:
   workflow_dispatch:
@@ -6,7 +6,7 @@ on:
     branches: [main]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build-ipa:
@@ -14,6 +14,9 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
 
       - name: Archive for iPhone without signing
         run: |
@@ -32,12 +35,26 @@ jobs:
         run: |
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           cp -R "$RUNNER_TEMP/RohamRacing.xcarchive/Products/Applications/RohamRacing.app" "$RUNNER_TEMP/ipa/Payload/"
-          /usr/bin/ditto -c -k --sequesterRsrc --keepParent "$RUNNER_TEMP/ipa/Payload" "$RUNNER_TEMP/ROHAM-RACING-unsigned.ipa"
+          /usr/bin/ditto -c -k --sequesterRsrc --keepParent "$RUNNER_TEMP/ipa/Payload" "$RUNNER_TEMP/ROHAM-RACING-v4.ipa"
+          ls -lh "$RUNNER_TEMP/ROHAM-RACING-v4.ipa"
 
       - name: Upload IPA artifact
         uses: actions/upload-artifact@v4
         with:
-          name: ROHAM-RACING-unsigned-IPA
-          path: ${{ runner.temp }}/ROHAM-RACING-unsigned.ipa
+          name: ROHAM-RACING-v4-IPA
+          path: ${{ runner.temp }}/ROHAM-RACING-v4.ipa
           if-no-files-found: error
-          retention-days: 14
+          retention-days: 30
+
+      - name: Publish latest download release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: ROHAM RACING — Latest Build
+          body: |
+            Direct download of the latest ROHAM RACING build.
+
+            **ROHAM-RACING-v4.ipa** — unsigned IPA (install it with ROHAM Store / AltStore).
+          files: ${{ runner.temp }}/ROHAM-RACING-v4.ipa
+          overwrite_files: true
