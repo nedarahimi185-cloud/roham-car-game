@@ -1,0 +1,43 @@
+name: Build unsigned ROHAM RACING IPA
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  build-ipa:
+    runs-on: macos-15
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Archive for iPhone without signing
+        run: |
+          xcodebuild \
+            -project RohamRacing.xcodeproj \
+            -scheme RohamRacing \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/RohamRacing.xcarchive" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY='' \
+            archive
+
+      - name: Package unsigned IPA
+        run: |
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$RUNNER_TEMP/RohamRacing.xcarchive/Products/Applications/RohamRacing.app" "$RUNNER_TEMP/ipa/Payload/"
+          /usr/bin/ditto -c -k --sequesterRsrc --keepParent "$RUNNER_TEMP/ipa/Payload" "$RUNNER_TEMP/ROHAM-RACING-unsigned.ipa"
+
+      - name: Upload IPA artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ROHAM-RACING-unsigned-IPA
+          path: ${{ runner.temp }}/ROHAM-RACING-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
