@@ -18,6 +18,12 @@ struct ContentView: View {
                     .allowsHitTesting(false)
             }
 
+            if game.screen == .playing && game.isNitroActive {
+                RadialGradient(colors: [Color.clear, Color(red: 0.3, green: 0.75, blue: 1).opacity(0.22)], center: .center, startRadius: 100, endRadius: 430)
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+            }
+
             if game.screen == .menu {
                 MenuOverlay(game: game, showResetConfirm: $showResetConfirm)
             } else {
@@ -329,6 +335,7 @@ private struct MenuOverlay: View {
                     togglePill("RAIN", on: game.isRaining, tint: .cyan) { game.toggleRain() }
                     togglePill("TRAFFIC", on: game.trafficOn, tint: .orange) { game.toggleTraffic() }
                     togglePill("SOUND", on: game.soundOn, tint: .green) { game.toggleSound() }
+                    togglePill("STEER \(steeringLabel)", on: game.steeringSensitivity != 1, tint: .purple) { game.cycleSteeringSensitivity() }
                 }
                 HStack(spacing: 16) {
                     statBlock("BEST LAP", game.bestLap > 0 ? WorldLayout.formatTime(game.bestLap) : "--:--.--", tint: .orange)
@@ -341,6 +348,14 @@ private struct MenuOverlay: View {
                 }
             }
             .padding(.horizontal, 18)
+        }
+    }
+
+    private var steeringLabel: String {
+        switch game.steeringSensitivity {
+        case 0: return "LOW"
+        case 2: return "HIGH"
+        default: return "MED"
         }
     }
 

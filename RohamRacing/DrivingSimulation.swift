@@ -96,6 +96,7 @@ final class DrivingSimulation: ObservableObject {
     @Published private(set) var trafficOn = true
     @Published private(set) var soundOn = true
     @Published private(set) var paintIndex = 0
+    @Published private(set) var steeringSensitivity: Int = 1
     @Published private(set) var screen: GameScreen = .menu
     @Published private(set) var district = "CITY"
     @Published private(set) var crashFlash: Float = 0
@@ -209,6 +210,11 @@ final class DrivingSimulation: ObservableObject {
 
     func setPaint(_ index: Int) {
         paintIndex = min(max(index, 0), GameTheme.paints.count - 1)
+        saveStored()
+    }
+
+    func cycleSteeringSensitivity() {
+        steeringSensitivity = (steeringSensitivity + 1) % 3
         saveStored()
     }
 
@@ -413,7 +419,8 @@ final class DrivingSimulation: ObservableObject {
 
         let steeringAuthority = min(abs(speed) / 7, 1)
         let reverseSign: Float = speed < 0 ? -1 : 1
-        let steerGain: Float = isNitroActive ? 0.82 : 1.0
+        let sensitivityScale: Float = steeringSensitivity == 0 ? 0.78 : (steeringSensitivity == 2 ? 1.26 : 1.0)
+        let steerGain: Float = (isNitroActive ? 0.82 : 1.0) * sensitivityScale
         yaw += steering * (0.22 + steeringAuthority * 0.95) * wetGrip * (handbrake ? 1.45 : 1) * reverseSign * steerGain * dt
 
         let forward = SIMD2<Float>(-sin(yaw), -cos(yaw))
@@ -910,6 +917,7 @@ final class DrivingSimulation: ObservableObject {
         if let value = defaults.object(forKey: "roham.bestDrift") as? Int { bestDrift = value }
         if let value = defaults.object(forKey: "roham.totalScore") as? Int { totalScore = value }
         if let value = defaults.object(forKey: "roham.paint") as? Int { paintIndex = min(max(value, 0), GameTheme.paints.count - 1) }
+        if let value = defaults.object(forKey: "roham.steer") as? Int { steeringSensitivity = min(max(value, 0), 2) }
         if let value = defaults.object(forKey: "roham.rain") as? Bool { isRaining = value }
         if let value = defaults.object(forKey: "roham.traffic") as? Bool { trafficOn = value }
         if let value = defaults.object(forKey: "roham.sound") as? Bool { soundOn = value }
@@ -922,6 +930,7 @@ final class DrivingSimulation: ObservableObject {
         defaults.set(bestDrift, forKey: "roham.bestDrift")
         defaults.set(totalScore, forKey: "roham.totalScore")
         defaults.set(paintIndex, forKey: "roham.paint")
+        defaults.set(steeringSensitivity, forKey: "roham.steer")
         defaults.set(isRaining, forKey: "roham.rain")
         defaults.set(trafficOn, forKey: "roham.traffic")
         defaults.set(soundOn, forKey: "roham.sound")
