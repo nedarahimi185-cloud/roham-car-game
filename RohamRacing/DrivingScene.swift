@@ -269,8 +269,13 @@ final class DrivingSceneController {
         let delta = b - a
         let length = simd_length(delta)
         guard length > 0.01 else { return }
-        let material = glow ? unlitMaterial(color: color) as Material : simpleMaterial(color: color, metallic: true) as Material
-        let entity = ModelEntity(mesh: boxMesh(size: SIMD3(thickness, length, thickness)), materials: [material])
+        let mesh = boxMesh(size: SIMD3(thickness, length, thickness))
+        let entity: ModelEntity
+        if glow {
+            entity = ModelEntity(mesh: mesh, materials: [unlitMaterial(color: color)])
+        } else {
+            entity = ModelEntity(mesh: mesh, materials: [simpleMaterial(color: color, metallic: true)])
+        }
         entity.position = (a + b) / 2
         entity.orientation = simd_quatf(from: SIMD3<Float>(0, 1, 0), to: delta / length)
         parent.addChild(entity)
